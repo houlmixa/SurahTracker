@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="تلاوة السور" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <title>متابع تلاوة السور</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+
+      --green-bg: #15803d;
+      --green-border: #22c55e;
+      --green-text: #ffffff;
+
+      --yellow-bg: #facc15;
+      --yellow-border: #eab308;
+      --yellow-text: #713f12;
+
+      --pink-bg: #db2777;
+      --pink-border: #f472b6;
+      --pink-text: #ffffff;
+
+      --white-bg: #ffffff;
+      --white-border: #cbd5e1;
+      --white-text: #0f172a;
+
+      --disabled-bg: #1e293b;
+      --disabled-border: #334155;
+      --disabled-text: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 1.5rem 1rem 3rem 1rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      touch-action: manipulation;
+    }
+
+    header {
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+      border: 2px solid transparent;
+      text-align: center;
+      min-height: 46px;
+    }
+
+    .tile.yellow {
+      background-color: var(--yellow-bg);
+      border-color: var(--yellow-border);
+      color: var(--yellow-text);
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(250, 204, 21, 0.15);
+    }
+
+    .tile.green {
+      background-color: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(21, 128, 61, 0.2);
+    }
+
+    .tile.pink {
+      background-color: var(--pink-bg);
+      border-color: var(--pink-border);
+      color: var(--pink-text);
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(219, 39, 119, 0.2);
+    }
+
+    .tile.yellow:active,
+    .tile.green:active,
+    .tile.pink:active,
+    .tile.disabled:active {
+      transform: scale(0.96);
+    }
+
+    .tile.white {
+      background-color: var(--white-bg);
+      border-color: var(--white-border);
+      color: var(--white-text);
+      cursor: not-allowed;
+      box-shadow: 0 1px 3px rgba(255, 255, 255, 0.1);
+    }
+
+    .tile.disabled {
+      background-color: var(--disabled-bg) !important;
+      border-color: var(--disabled-border) !important;
+      color: var(--disabled-text) !important;
+      cursor: pointer;
+      text-decoration: line-through;
+      box-shadow: none !important;
+    }
+
+    .footer-actions {
+      margin-top: 1.5rem;
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #475569;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    button:hover {
+      background: #334155;
+      border-color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>متابع تلاوة السور</h1>
+  </header>
+
+  <div class="grid" id="tileGrid"></div>
+
+  <div class="footer-actions">
+    <button onclick="manualReset()">إعادة ضبط السور</button>
+  </div>
+
+  <script>
+    const INITIAL_DATA = [
+      { name: "الفاتحة - 1", color: "white" },
+      { name: "الملك - 67", color: "white" },
+      { name: "القلم - 68", color: "pink" },
+      { name: "النبأ - 78", color: "yellow" },
+      { name: "النازعات - 79", color: "yellow" },
+      { name: "عبس - 80", color: "yellow" },
+      { name: "التكوير - 81", color: "yellow" },
+      { name: "الانفطار - 82", color: "yellow" },
+      { name: "المطففين - 83", color: "yellow" },
+      { name: "الانشقاق - 84", color: "green" },
+      { name: "البروج - 85", color: "white" },
+      { name: "الطارق - 86", color: "white" },
+      { name: "الأعلى - 87", color: "white" },
+      { name: "الغاشية - 88", color: "yellow" },
+      { name: "الفجر - 89", color: "yellow" },
+      { name: "البلد - 90", color: "yellow" },
+      { name: "الشمس - 91", color: "white" },
+      { name: "الليل - 92", color: "white" },
+      { name: "الضحى - 93", color: "white" },
+      { name: "الشرح - 94", color: "green" },
+      { name: "التين - 95", color: "green" },
+      { name: "العلق - 96", color: "green" },
+      { name: "القدر - 97", color: "green" },
+      { name: "البينة - 98", color: "yellow" },
+      { name: "الزلزلة - 99", color: "green" },
+      { name: "العاديات - 100", color: "green" },
+      { name: "القارعة - 101", color: "green" },
+      { name: "التكاثر - 102", color: "green" },
+      { name: "العصر - 103", color: "green" },
+      { name: "الهمزة - 104", color: "green" },
+      { name: "الفيل - 105", color: "green" },
+      { name: "قريش - 106", color: "green" },
+      { name: "الماعون - 107", color: "green" },
+      { name: "الكوثر - 108", color: "green" },
+      { name: "الكافرون - 109", color: "white" },
+      { name: "النصر - 110", color: "green" },
+      { name: "المسد - 111", color: "green" },
+      { name: "الإخلاص - 112", color: "white" },
+      { name: "الفلق - 113", color: "white" },
+      { name: "الناس - 114", color: "white" }
+    ];
+
+    const STORAGE_KEY = "surah_tracker_state";
+
+    function initOrGetState() {
+      let state = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!state) {
+        state = INITIAL_DATA.map(item => ({ ...item, recitedToday: false }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+      return state;
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function manualReset() {
+      if (!confirm("هل تريد إعادة ضبط جميع السور؟")) return;
+      const state = initOrGetState().map(item => ({ ...item, recitedToday: false }));
+      saveState(state);
+      render();
+    }
+
+    function render() {
+      const state = initOrGetState();
+      const grid = document.getElementById("tileGrid");
+      grid.innerHTML = "";
+
+      state.forEach((item, index) => {
+        const tile = document.createElement("div");
+        const isWhite = item.color.toLowerCase() === "white";
+        const isRecited = item.recitedToday;
+
+        let statusClass = item.color.toLowerCase();
+        if (isRecited) {
+          statusClass += " disabled";
+        }
+
+        tile.className = `tile ${statusClass}`;
+        tile.textContent = item.name;
+
+        if (!isWhite) {
+          tile.addEventListener("click", () => {
+            state[index].recitedToday = !state[index].recitedToday;
+            saveState(state);
+            render();
+          });
+        }
+
+        grid.appendChild(tile);
+      });
+    }
+
+    render();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js");
+      });
+    }
+  </script>
+</body>
+</html>
