@@ -10,7 +10,7 @@
 
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
+  
 
   <title>متابع تلاوة السور</title>
   <style>
@@ -119,8 +119,7 @@
 
     .tile.yellow:active,
     .tile.green:active,
-    .tile.pink:active,
-    .tile.disabled:active {
+    .tile.pink:active {
       transform: scale(0.96);
     }
 
@@ -136,15 +135,18 @@
       background-color: var(--disabled-bg) !important;
       border-color: var(--disabled-border) !important;
       color: var(--disabled-text) !important;
-      cursor: pointer;
+      cursor: not-allowed;
       text-decoration: line-through;
       box-shadow: none !important;
+      transform: none !important;
     }
 
     .footer-actions {
       margin-top: 1.5rem;
       display: flex;
       gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     button {
@@ -155,11 +157,17 @@
       border-radius: 8px;
       font-size: 0.9rem;
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s;
+      transition: background 0.2s, border-color 0.2s, opacity 0.2s;
     }
-    button:hover {
+
+    button:hover:not(:disabled) {
       background: #334155;
       border-color: #64748b;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
   </style>
 </head>
@@ -172,6 +180,7 @@
   <div class="grid" id="tileGrid"></div>
 
   <div class="footer-actions">
+    <button id="undoBtn" onclick="undoLast()" disabled>تراجع</button>
     <button onclick="manualReset()">إعادة ضبط السور</button>
   </div>
 
@@ -220,6 +229,7 @@
     ];
 
     const STORAGE_KEY = "surah_tracker_state";
+    const HISTORY_KEY = "surah_tracker_history";
 
     function initOrGetState() {
       let state = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -230,21 +240,45 @@
       return state;
     }
 
-    function saveState(state) {
+    function getHistory() {
+      return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+    }
+
+    function saveState(state, history) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (history !== undefined) {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+      }
+    }
+
+    function undoLast() {
+      const state = initOrGetState();
+      const history = getHistory();
+      if (history.length === 0) return;
+
+      const lastIndex = history.pop();
+      if (state[lastIndex]) {
+        state[lastIndex].recitedToday = false;
+      }
+      saveState(state, history);
+      render();
     }
 
     function manualReset() {
       if (!confirm("هل تريد إعادة ضبط جميع السور؟")) return;
       const state = initOrGetState().map(item => ({ ...item, recitedToday: false }));
-      saveState(state);
+      saveState(state, []);
       render();
     }
 
     function render() {
       const state = initOrGetState();
+      const history = getHistory();
       const grid = document.getElementById("tileGrid");
+      const undoBtn = document.getElementById("undoBtn");
+
       grid.innerHTML = "";
+      undoBtn.disabled = history.length === 0;
 
       state.forEach((item, index) => {
         const tile = document.createElement("div");
@@ -259,10 +293,11 @@
         tile.className = `tile ${statusClass}`;
         tile.textContent = item.name;
 
-        if (!isWhite) {
+        if (!isWhite && !isRecited) {
           tile.addEventListener("click", () => {
-            state[index].recitedToday = !state[index].recitedToday;
-            saveState(state);
+            state[index].recitedToday = true;
+            history.push(index);
+            saveState(state, history);
             render();
           });
         }
